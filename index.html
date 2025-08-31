@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Baraka Site</title>
+  <link href="https://fonts.googleapis.com/css2?family=Amiri&family=Playfair+Display:wght@600&display=swap" rel="stylesheet">
+  <style>
+    body {
+      margin: 0;
+      background-color: #E0D7B0;
+      font-family: 'Playfair Display', serif;
+      color: black;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+      text-align: center;
+      overflow: hidden;
+    }
+    #site-name {
+      position: absolute;
+      top: 15px;
+      left: 20px;
+      font-size: 22px;
+      color: #275727;
+      font-weight: bold;
+    }
+    #greeting {
+      margin-top: 60px;
+      font-size: 1.5em;
+      font-weight: bold;
+    }
+    h1 {
+      margin-top: 10px;
+      font-size: 2em;
+    }
+    #verse-box {
+      border: 2px solid black;
+      border-radius: 10px;
+      padding: 15px;
+      margin: 20px;
+      max-width: 90%;
+      max-height: 40vh;
+      overflow-y: auto;
+      font-size: 1.2em;
+      line-height: 1.6;
+      background: white;
+      display: inline-block;
+    }
+    #verse-box::before {
+      content: "[";
+      font-size: 1.5em;
+      margin-right: 5px;
+    }
+    #verse-box::after {
+      content: "]";
+      font-size: 1.5em;
+      margin-left: 5px;
+    }
+    #reference {
+      margin-top: 10px;
+      font-size: 1.1em;
+    }
+    .buttons {
+      margin-top: 20px;
+    }
+    button {
+      background-color: #275727;
+      color: white;
+      border: none;
+      padding: 10px 20px;
+      margin: 5px;
+      font-size: 1em;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    button:hover {
+      opacity: 0.9;
+    }
+    .arabic {
+      font-family: 'Amiri', serif;
+      direction: rtl;
+    }
+    @media (max-width: 600px) {
+      #verse-box {
+        font-size: 1em;
+        max-height: 50vh;
+      }
+      #reference {
+        font-size: 0.9em;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="site-name">Baraka Site</div>
+  <div id="greeting"></div>
+  <h1 id="title">Today's Verse</h1>
+  <div id="verse-box"><span id="verse"></span></div>
+  <div id="reference"></div>
+  <div class="buttons">
+    <button onclick="setLanguage('en')">English</button>
+    <button onclick="setLanguage('ar')">العربية</button>
+  </div>
+
+  <script>
+    const csvUrl = "https://docs.google.com/spreadsheets/d/e/2PACX-1vRVxtAqGVsCjHSv2ZJo8jkTmRNlrx7B2OqQu47MOsaV0mzttLqMZ__GMrNn9b8GggFJ4T4jpWNk9xtx/pub?gid=0&single=true&output=csv";
+
+    let verses = [];
+    let currentLanguage = 'en'; // default English
+
+    async function fetchCSV() {
+      const response = await fetch(csvUrl);
+      const text = await response.text();
+      const rows = text.split("\n").map(r => r.split(","));
+      const headers = rows.shift();
+      const arabicIndex = headers.indexOf("Arabic Verse");
+      const englishIndex = headers.indexOf("English Verse");
+      const referenceIndex = headers.indexOf("Surah and Ayah");
+
+      verses = rows.filter(r => r.length > 2).map(r => ({
+        ar: r[arabicIndex],
+        en: r[englishIndex],
+        ref: r[referenceIndex]
+      }));
+      displayVerse();
+      displayGreeting();
+    }
+
+    function displayVerse() {
+      const now = new Date();
+      const utcNow = new Date(now.getTime() + now.getTimezoneOffset() * 60000);
+      const uaeTime = new Date(utcNow.getTime() + (4 * 60 * 60000));
+
+      const startDate = new Date("2025-08-30T00:00:00+04:00"); // Deployment Day 1
+      const diffDays = Math.floor((uaeTime - startDate) / (1000 * 60 * 60 * 24));
+      const verseIndex = diffDays % verses.length;
+
+      const verse = verses[verseIndex];
+      const verseDiv = document.getElementById("verse");
+      const refDiv = document.getElementById("reference");
+      const title = document.getElementById("title");
+
+      if (currentLanguage === 'ar') {
+        verseDiv.textContent = verse.ar;
+        verseDiv.classList.add("arabic");
+        refDiv.textContent = verse.ref;
+        refDiv.classList.add("arabic");
+        title.textContent = "آية اليوم";
+      } else {
+        verseDiv.textContent = verse.en;
+        verseDiv.classList.remove("arabic");
+        refDiv.textContent = verse.ref;
+        refDiv.classList.remove("arabic");
+        title.textContent = "Today's Verse";
+      }
+    }
+
+    function displayGreeting() {
+      const now = new Date();
+      const utcNow = new Date(now.getTime() + now.getTimezoneOffset() * 60000);
+      const uaeTime = new Date(utcNow.getTime() + (4 * 60 * 60000));
+      const hours = uaeTime.getHours();
+
+      let enGreeting = "";
+      let arGreeting = "";
+
+      if (hours >= 5 && hours < 12) {
+        enGreeting = "Good Morning";
+        arGreeting = "صباح الخير";
+      } else if (hours >= 12 && hours < 18) {
+        enGreeting = "Good Afternoon";
+        arGreeting = "مساء الخير";
+      } else if (hours >= 18 && hours < 22) {
+        enGreeting = "Good Evening";
+        arGreeting = "مساء الخير";
+      } else {
+        enGreeting = "Good Night";
+        arGreeting = "تصبح على خير";
+      }
+
+      const greetDiv = document.getElementById("greeting");
+      if (currentLanguage === 'ar') {
+        greetDiv.textContent = arGreeting;
+        greetDiv.classList.add("arabic");
+      } else {
+        greetDiv.textContent = enGreeting;
+        greetDiv.classList.remove("arabic");
+      }
+    }
+
+    function setLanguage(lang) {
+      currentLanguage = lang;
+      displayVerse();
+      displayGreeting();
+    }
+
+    fetchCSV();
+  </script>
+</body>
+</html>
